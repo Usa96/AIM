@@ -15,6 +15,8 @@ INSERT INTO chapters VALUES
 INSERT INTO pages (book_id,pdf_page,book_page,chapter,kind,body,body_layout)
  SELECT c.book_id, p, CASE WHEN c.book_id=1 THEN p-10 END, c.number, 'chapter', 'filler text number '||p||CASE WHEN p IN (12,16,17,6) THEN ' terminal value' ELSE '' END, '' FROM chapters c, generate_series(c.pdf_start,c.pdf_end) p;
 INSERT INTO page_images VALUES (1, 11, '\\x5249464600', '{100,50,900,1250,1000,1300}');
+INSERT INTO page_text VALUES (1, 11, '[{"t":"h","l":1,"x":["First"]}]', '{1,2,3,4}'), (1, 12, '[{"t":"p","x":["Text"]}]', '{1,2,3,4}'), (1, 15, '[]', NULL);
+INSERT INTO chapter_files VALUES (1, 1, '\\x255044462d');
 INSERT INTO settings (id) VALUES (1);
 INSERT INTO lessons (book_id,seq,chapter,title,pdf_start,pdf_end,body,steps,check_question,check_options,check_answer,check_explanation,publish_on) VALUES
  (1,1,1,'Lesson A',11,12,'','[{"text":["Idea"]}]','2+2?','["3","4"]','4','Because.','2026-12-01'),

@@ -4,7 +4,7 @@ import { world } from './helpers.js';
 
 test('nothing is served without signing in', async () => {
   const w = await world({ signedIn: false });
-  for (const p of ['/api/today', '/api/cards', '/api/library', '/api/pages/1/11', '/api/search?q=terminal', '/api/lessons/1'])
+  for (const p of ['/api/today', '/api/cards', '/api/library', '/api/pages/1/11', '/api/text/1/1', '/api/files/1/1', '/api/search?q=terminal', '/api/lessons/1'])
     assert.equal((await w.call('GET', p)).status, 401, p);
   assert.equal((await w.call('POST', '/api/settings', { cards_per_day: 5 })).status, 401);
 });
@@ -165,4 +165,18 @@ test('cards of a lesson that is not open yet stay out of practice', async () => 
   await w.pg.exec("INSERT INTO flashcards (source,lesson_id,book_id,chapter,question,answer,due_on) VALUES ('book',2,1,1,'later','a','2026-12-28')");
   assert.equal((await w.get('/api/cards?book=1&chapter=1')).cards.length, 6);
   assert.equal((await w.get('/api/chapters/1/1')).cards, 6);
+});
+test('the reading text of a chapter holds only its own pages', async () => {
+  const r = await (await world()).get('/api/text/1/1');
+  assert.deepEqual(Object.keys(r.pages), ['11', '12']);
+  assert.deepEqual(r.pages[11], { blocks: [{ t: 'h', l: 1, x: ['First'] }], area: [1, 2, 3, 4] });
+});
+test('a chapter file is a private PDF', async () => {
+  const w = await world();
+  const r = await w.call('GET', '/api/files/1/1');
+  assert.equal(r.headers.get('content-type'), 'application/pdf');
+  assert.match(r.headers.get('cache-control'), /^private/);
+  assert.equal(Buffer.from(await r.arrayBuffer()).toString(), '%PDF-');
+  assert.equal((await w.call('GET', '/api/files/1/9')).status, 404);
+  assert.equal((await w.call('GET', '/api/text/1/9')).status, 404);
 });

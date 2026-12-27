@@ -166,6 +166,23 @@ async function picture(c, book, page) {
   return new Response(Buffer.from(r.b, 'base64'), { headers: { 'content-type': 'image/webp', 'cache-control': 'private, max-age=31536000, immutable' } });
 }
 
+const PRIVATE = 'private, max-age=';
+
+async function text(c, book, number) {
+  const rows = await c.query(`SELECT t.pdf_page, t.blocks, t.area FROM chapters c
+    JOIN page_text t ON t.book_id = c.book_id AND t.pdf_page BETWEEN c.pdf_start AND c.pdf_end
+    WHERE c.book_id = $1 AND c.number = $2 ORDER BY t.pdf_page`, [book, number]);
+  if (!rows.length) return missing();
+  const pages = Object.fromEntries(rows.map((r) => [r.pdf_page, { blocks: r.blocks, area: r.area }]));
+  return Response.json({ pages }, { headers: { 'cache-control': `${PRIVATE}3600` } });
+}
+
+async function file(c, book, number) {
+  const [r] = await c.query("SELECT encode(pdf, 'base64') AS b FROM chapter_files WHERE book_id = $1 AND chapter = $2", [book, number]);
+  if (!r) return missing();
+  return new Response(Buffer.from(r.b, 'base64'), { headers: { 'content-type': 'application/pdf', 'cache-control': `${PRIVATE}604800` } });
+}
+
 export async function handle(request, deps) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api/, '').replace(/\/$/, '');
@@ -203,6 +220,7 @@ export async function handle(request, deps) {
 
   let m;
   if ((m = route.match(/^GET \/pages\/(\d{1,4})\/(\d{1,5})$/))) return picture(c, +m[1], +m[2]);
+  if ((m = route.match(/^GET \/(text|files)\/(\d{1,4})\/(\d{1,4})$/))) return (m[1] === 'text' ? text : file)(c, +m[2], +m[3]);
   if ((m = route.match(/^GET \/chapters\/(\d{1,4})\/(\d{1,4})$/))) return chapter(c, +m[1], +m[2]);
   if ((m = route.match(/^POST \/chapters\/(\d{1,4})\/(\d{1,4})\/done$/))) {
     if (!(await c.query('SELECT 1 FROM chapters WHERE book_id = $1 AND number = $2', [+m[1], +m[2]])).length) return missing();

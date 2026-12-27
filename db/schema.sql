@@ -21,6 +21,16 @@ CREATE TABLE page_images (
   crop int[], -- left, top, right, bottom of the printed area, then the picture's width and height
   PRIMARY KEY (book_id, pdf_page)
 );
+-- Reading text: paragraphs, headings and lists, with tables and formulas given as areas of the page.
+CREATE TABLE page_text (
+  book_id int NOT NULL REFERENCES books(id), pdf_page int NOT NULL, blocks jsonb NOT NULL,
+  area real[], -- the printed area, in PDF points
+  PRIMARY KEY (book_id, pdf_page)
+);
+CREATE TABLE chapter_files (
+  book_id int NOT NULL, chapter int NOT NULL, pdf bytea NOT NULL,
+  PRIMARY KEY (book_id, chapter), FOREIGN KEY (book_id, chapter) REFERENCES chapters(book_id, number)
+);
 CREATE TABLE lessons (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, book_id int NOT NULL REFERENCES books(id),
   seq int NOT NULL, chapter int NOT NULL, title text NOT NULL,

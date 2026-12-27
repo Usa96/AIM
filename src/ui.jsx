@@ -10,6 +10,7 @@ export const Cards = svg(<><rect x="7" y="3" width="14" height="16" rx="2" /><pa
 export const Lock = svg(<><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>);
 const Cal = svg(<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>);
 const Shelf = svg(<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.500A2.5 2.5 0 0 0 4 5.500z" /><path d="M4 19.500A2.5 2.5 0 0 0 6.5 22H20v-5" /></>);
+const Swap = svg(<path d="M4 8h13l-3-3M20 16H7l3 3" />);
 export const User = svg(<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>);
 
 const FACE = { smile: 'M48 72 q9 9 18 0', unsure: 'M50 76 q6 -4 13 0' };
@@ -31,14 +32,18 @@ export function BuddyFace({ mood = 'smile' }) {
 }
 export const Buddy = ({ mood, className = '', size }) => <div className={`buddy ${className}`} style={size && { width: size, height: size }}><BuddyFace mood={mood} /></div>;
 
-export function Hero({ children, className = '' }) { return <header className={`hero ${className}`}><div className="column">{children}</div></header>; }
-export function Main({ children }) { return <main><div className="column">{children}</div></main>; }
+export function Hero({ children, narrow, className = '' }) { return <header className={`hero ${className}`}><div className={`column ${narrow ? 'narrow' : ''}`}>{children}</div></header>; }
+/** `layout` only matters on a tablet or a computer. On a phone every screen is one column. */
+export function Main({ children, layout = '' }) { return <main><div className={`column ${layout}`}>{children}</div></main>; }
 export const IconLink = ({ to, label, children }) => <Link to={to} aria-label={label} className="glass icon">{children}</Link>;
 export const TopBar = ({ to, label, right }) => <div className="bar"><IconLink to={to} label={label}>{Back}</IconLink>{right}</div>;
-export const Dock = ({ children }) => <div className="dock"><div className="column">{children}</div></div>;
+export const Dock = ({ children }) => <div className="dock"><div className="column narrow">{children}</div></div>;
 export function Nav({ on }) {
-  return <nav className="nav" aria-label="Main">{[['Today', '/', Cal], ['Cards', '/cards', Cards], ['Library', '/library', Shelf]].map(([t, to, i]) =>
-    <Link key={t} to={to} aria-current={t === on ? 'page' : undefined}>{i}{t}</Link>)}</nav>;
+  const item = ([t, to, i], wide) => <Link key={t} to={to} className={wide ? 'only-wide' : undefined} aria-current={t === on ? 'page' : undefined} data-near={(on === 'Switch book' && t === 'Today') || (on === 'Search' && t === 'Library') || undefined}>{i}{t}</Link>;
+  return <nav className={`nav ${on === 'Settings' ? 'only-wide' : ''}`} aria-label="Main">
+    <span className="brand only-wide" aria-hidden="true"><Buddy size={40} />Valuation</span>
+    {[['Today', '/', Cal], ['Cards', '/cards', Cards], ['Library', '/library', Shelf]].map((x) => item(x))}
+    {[['Search', '/search', Glass], ['Switch book', '/switch', Swap], ['Settings', '/settings', User]].map((x) => item(x, true))}</nav>;
 }
 export function Strip({ book, height = 40 }) {
   const at = book.chapters.find((c) => c.state === 'reading');
@@ -48,7 +53,7 @@ export function Strip({ book, height = 40 }) {
 export function Moment({ mood, title, text, nav, children }) {
   return <div className={`screen ${nav ? 'has-nav' : 'plain'}`}>
     <header className="hero moment"><div className="stage"><Buddy mood={mood} /></div></header>
-    <Main><section className="front pad"><h1 className="h1">{title}</h1><p className="lead mt16">{text}</p><div className="stack mt24">{children}</div></section></Main>
+    <Main layout="narrow"><section className="front pad"><h1 className="h1">{title}</h1><p className="lead mt16">{text}</p><div className="stack mt24">{children}</div></section></Main>
     {nav && <Nav on={nav} />}
   </div>;
 }

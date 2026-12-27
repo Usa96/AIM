@@ -45,13 +45,13 @@ export function Lesson({ id, today }) {
   // Once the check is passed the store already counts the lesson as done, so this points at the next thing.
   const [to, label] = isToday ? nextStep(today) : [home, 'Back to the chapter'];
   return <div className="screen has-dock">
-    <Hero>
+    <Hero narrow>
       <div className="bar"><IconLink to={home} label="Close lesson">{Close}</IconLink>
         <div className="steps" role="img" aria-label={`Step ${at + 1} of ${total}`}>{Array.from({ length: total }, (_, i) => <span key={i} className={i <= at ? 'on' : ''} />)}</div>
         <span className="cap num">{at + 1} of {total}</span></div>
       <h1 className="h1 mt16">{checking ? 'Check yourself' : l.title}</h1>
     </Hero>
-    <Main>{checking ? <Check check={l.check} onRight={finish} /> : <Step step={l.steps[at]} />}</Main>
+    <Main layout="narrow">{checking ? <Check check={l.check} onRight={finish} /> : <Step step={l.steps[at]} />}</Main>
     <Dock><div className="pair">
       {at > 0 ? <button type="button" className="btn quiet" onClick={() => setAt(at - 1)}>{checking ? 'Back to the lesson' : 'Back'}</button>
         : <Link className="btn quiet" to={`/read/${l.book}/${l.chapter}/${l.from}${isToday ? '?today=1' : ''}`}>Read these pages</Link>}
