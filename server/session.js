@@ -30,3 +30,10 @@ export async function readSession(env, headers, now) {
   const s = JSON.parse(Buffer.from(text, 'base64url'));
   return s.exp > +now && isAllowed(env, s.email) ? s : null;
 }
+
+/** True if the request carries this secret as "Authorization: Bearer ...". Never true while the secret is missing or short. */
+export function bearerIs(secret, headers) {
+  if (!secret || secret.length < 16) return false;
+  const h = (t) => createHmac('sha256', 'bearer').update(t).digest();
+  return timingSafeEqual(h(`Bearer ${secret}`), h(headers.get('authorization') || ''));
+}

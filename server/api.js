@@ -1,6 +1,7 @@
 import { callback, signIn, signOut } from './auth.js';
 import { intervals, nextReview } from './schedule.js';
-import { readSession } from './session.js';
+import { bearerIs, readSession } from './session.js';
+import { READY, writeAll, writeLesson, writerState } from './writer.js';
 
 const TZ = 'Asia/Kuwait';
 const dayOf = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
@@ -191,6 +192,14 @@ export async function handle(request, deps) {
   if (route === 'GET /auth/callback') return callback(request, deps);
   if (route === 'POST /auth/sign-out') return signOut();
 
+  // Vercel's daily timer. It has no session, so it proves itself with a shared secret.
+  if (route === 'GET /write') {
+    if (!bearerIs(deps.env.CRON_SECRET, request.headers)) return json({ error: 'not allowed' }, 401);
+    const done = await writeAll({ ...deps, today: dayOf(deps.now()) });
+    // A failed run answers with an error, so it shows up red in Vercel's log.
+    return json(done, done.some((d) => ['failed', 'off'].includes(d.status)) ? 500 : 200);
+  }
+
   const user = await readSession(deps.env, request.headers, deps.now());
   if (!user) return json({ error: 'sign in' }, 401);
   const c = { ...deps, user, today: dayOf(deps.now()) };
@@ -216,6 +225,9 @@ export async function handle(request, deps) {
   }
   if (route === 'GET /search') return search(c, p.get('q') || '', p.get('book') ? Number(p.get('book')) || 0 : null);
   if (route === 'POST /settings') return saveSettings(c, body);
+  if (route === 'GET /writer') return json(await writerState(c));
+  // Asking by hand may go one past the usual number, so the button always has something to do.
+  if (route === 'POST /write') return json(await writeLesson(c, (await settings(c)).book_id, READY + 1));
   if (route === 'POST /read') return read(c, body);
 
   let m;
