@@ -67,6 +67,14 @@ CREATE TABLE settings (
   cards_per_day int NOT NULL DEFAULT 10 CHECK (cards_per_day IN (5, 10, 20)),
   reading_size text NOT NULL DEFAULT 'medium' CHECK (reading_size IN ('small', 'medium', 'large'))
 );
+-- One row for each time the lesson writer started. Only one may run per book at a time.
+CREATE TABLE lesson_runs (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, book_id int NOT NULL REFERENCES books(id),
+  status text NOT NULL CHECK (status IN ('running', 'written', 'failed')), note text,
+  lesson_id bigint REFERENCES lessons(id), tokens_in int, tokens_out int,
+  started_at timestamptz NOT NULL DEFAULT now(), ended_at timestamptz
+);
+CREATE UNIQUE INDEX lesson_runs_one ON lesson_runs (book_id) WHERE status = 'running';
 CREATE FUNCTION search_books(q text, only_book int DEFAULT NULL, max_rows int DEFAULT 20)
 RETURNS TABLE (book_id int, book text, chapter int, chapter_title text, pdf_page int, book_page int, snippet text, rank real)
 LANGUAGE sql STABLE AS $$

@@ -1,6 +1,8 @@
 {
   "framework": "vite",
   "regions": ["fra1"],
+  "functions": { "api/write.js": { "maxDuration": 300 } },
+  "crons": [{ "path": "/api/write", "schedule": "0 3 * * *" }],
   "rewrites": [
     { "source": "/api/:p*", "destination": "/api/app?p=:p*" },
     { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
